@@ -47,13 +47,19 @@ public abstract class VideoModeManager {
     }
 
     public static VideoModeSet[] getVideoResolutions() {
-        return monitorToVideoModeSets.get(selectedMonitor);
+        var sets = monitorToVideoModeSets.get(selectedMonitor);
+        if (sets != null && sets.length > 0) return sets;
+        var mode = Initializer.CONFIG.videoMode;
+        var fallback = new VideoModeSet(mode != null && mode.width > 0 ? mode.width : 1280,
+                mode != null && mode.height > 0 ? mode.height : 720, 8);
+        fallback.addRefreshRate(mode != null && mode.refreshRate > 0 ? mode.refreshRate : 60);
+        return new VideoModeSet[]{fallback};
     }
 
     public static VideoModeSet getFirstAvailable() {
-        var videoModeSets = monitorToVideoModeSets.get(glfwGetPrimaryMonitor());
+        var videoModeSets = getVideoResolutions();
 
-        if (videoModeSets != null)
+        if (videoModeSets != null && videoModeSets.length > 0)
             return videoModeSets[videoModeSets.length - 1];
         else
             return null;
@@ -109,7 +115,8 @@ public abstract class VideoModeManager {
     }
 
     public static VideoModeSet getVideoModeSet(VideoModeSet.VideoMode videoMode) {
-        var videoModeSets = monitorToVideoModeSets.get(selectedMonitor);
+        if (videoMode == null) return null;
+        var videoModeSets = getVideoResolutions();
         for (var set : videoModeSets) {
             if (set.width == videoMode.width && set.height == videoMode.height)
                 return set;
@@ -119,17 +126,13 @@ public abstract class VideoModeManager {
     }
 
     public static void selectBestMonitor(Window window) {
-        selectedMonitor = findBestMonitor(window).getMonitor();
-
-        if (selectedMonitor == 0L) {
-            // Fallback to primary in case of null handle
-            selectedMonitor = GLFW.glfwGetPrimaryMonitor();
-        }
+        Monitor monitor = findBestMonitor(window);
+        selectedMonitor = monitor != null ? monitor.getMonitor() : 0L;
     }
 
     public static void checkConfigVideoMode(Config config) {
         var videoMode = config.videoMode;
-        if (videoMode.width <= 0 || videoMode.height <= 0 || videoMode.refreshRate <= 0) {
+        if (videoMode == null || videoMode.width <= 0 || videoMode.height <= 0 || videoMode.refreshRate <= 0) {
             videoMode = getFirstAvailable().getVideoMode();
             config.videoMode = videoMode;
             config.write();
@@ -141,7 +144,7 @@ public abstract class VideoModeManager {
     public static Monitor findBestMonitor(final Window window) {
         long windowMonitor = GLFW.glfwGetWindowMonitor(window.handle());
         if (windowMonitor != 0L) {
-            return monitors.get(windowMonitor);
+            return monitors != null ? monitors.get(windowMonitor) : null;
         } else {
             int winMinX = window.getX();
             int winMaxX = winMinX + window.getScreenWidth();
@@ -152,6 +155,7 @@ public abstract class VideoModeManager {
             long primaryMonitor = GLFW.glfwGetPrimaryMonitor();
             Initializer.LOGGER.debug("Selecting monitor - primary: {}, current monitors: {}", primaryMonitor, monitors);
 
+            if (monitors == null) return null;
             for (Monitor monitor : monitors.values()) {
                 int monMinX = monitor.getX();
                 int monMaxX = monMinX + monitor.getCurrentMode().getWidth();
