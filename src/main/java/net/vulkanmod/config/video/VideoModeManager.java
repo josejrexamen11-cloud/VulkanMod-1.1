@@ -73,13 +73,14 @@ public abstract class VideoModeManager {
         GLFWVidMode vidMode = GLFW.glfwGetVideoMode(monitor);
 
         if (vidMode == null)
-            throw new NullPointerException("Unable to get current video mode");
+            return null;
 
         return new VideoModeSet.VideoMode(vidMode.width(), vidMode.height(), vidMode.redBits(), vidMode.refreshRate());
     }
 
     public static VideoModeSet[] getVideoResolutions(long monitor) {
         GLFWVidMode.Buffer buffer = GLFW.glfwGetVideoModes(monitor);
+        if (buffer == null) return new VideoModeSet[0];
 
         List<VideoModeSet> videoModeSets = new ArrayList<>();
 
@@ -144,8 +145,10 @@ public abstract class VideoModeManager {
     public static Monitor findBestMonitor(final Window window) {
         long windowMonitor = GLFW.glfwGetWindowMonitor(window.handle());
         if (windowMonitor != 0L) {
-            return monitors != null ? monitors.get(windowMonitor) : null;
-        } else {
+            if (monitors != null && monitors.get(windowMonitor) != null)
+                return monitors.get(windowMonitor);
+        }
+        {
             int winMinX = window.getX();
             int winMaxX = winMinX + window.getScreenWidth();
             int winMinY = window.getY();
