@@ -160,6 +160,7 @@ public abstract class VideoModeManager {
 
             if (monitors == null) return null;
             for (Monitor monitor : monitors.values()) {
+                if (monitor == null || monitor.getCurrentMode() == null) continue;
                 int monMinX = monitor.getX();
                 int monMaxX = monMinX + monitor.getCurrentMode().getWidth();
                 int monMinY = monitor.getY();
